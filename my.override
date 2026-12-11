@@ -1,5 +1,5 @@
 name: AI 相关规则覆盖
-desc: 添加自定义 AI 相关规则到配置文件中（OpenAI 走新加坡节点，Claude 走美国节点）
+desc: 添加自定义 AI 相关规则到配置文件中（OpenAI 走新加坡节点，Claude / Gemini 走美国节点）
 
 # OpenAI 专属：自动测速 + 手动选择（候选为名称含新加坡/SG/🇸🇬 的节点）
 proxy-groups:
@@ -32,10 +32,58 @@ proxy-groups:
       - Claude-Auto
     include-all: true
     filter: '🇺🇸|美国|[Uu]nited [Ss]tates|\bUS\b'
+  # Gemini 专属：自动测速 + 手动选择（候选为名称含美国/US/🇺🇸 的节点）
+  - name: Gemini-Auto
+    type: url-test
+    hidden: true
+    include-all: true
+    filter: '🇺🇸|美国|[Uu]nited [Ss]tates|\bUS\b'
+    url: http://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+  - name: Gemini
+    type: select
+    proxies:
+      - Gemini-Auto
+    include-all: true
+    filter: '🇺🇸|美国|[Uu]nited [Ss]tates|\bUS\b'
 
 rules:
   # 指定 IP 直连（优先级最高，放在规则最前）
   - IP-CIDR,201.18.220.240/32,DIRECT,no-resolve
+  # Gemini —— 必须放在 DOMAIN-KEYWORD,google 之前，否则会被 google 关键词截走
+  # 网页版 / 对话
+  - DOMAIN-SUFFIX,gemini.google.com,Gemini
+  - DOMAIN-SUFFIX,gemini.google,Gemini
+  - DOMAIN-SUFFIX,gemini.gstatic.com,Gemini
+  - DOMAIN-SUFFIX,bard.google.com,Gemini
+  - DOMAIN-SUFFIX,generativeai.google,Gemini
+  # AI Studio / API
+  - DOMAIN-SUFFIX,aistudio.google.com,Gemini
+  - DOMAIN-SUFFIX,ai.studio,Gemini
+  - DOMAIN,ai.google.dev,Gemini
+  - DOMAIN-SUFFIX,makersuite.google.com,Gemini
+  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,Gemini
+  - DOMAIN-SUFFIX,aicode.googleapis.com,Gemini
+  - DOMAIN-SUFFIX,aida.googleapis.com,Gemini
+  # Code Assist 后端（Gemini CLI / Code Assist 共用；Antigravity 的 code assist 流量也会一并走美国）
+  - DOMAIN,cloudcode-pa.googleapis.com,Gemini
+  - DOMAIN,daily-cloudcode-pa.googleapis.com,Gemini
+  - DOMAIN,cloudaicompanion.googleapis.com,Gemini
+  # 内部 pa 后端（网页版与客户端的实际 RPC 目标）
+  - DOMAIN,alkalicore-pa.clients6.google.com,Gemini
+  - DOMAIN,alkalimakersuite-pa.clients6.google.com,Gemini
+  - DOMAIN,appsgenaiserver-pa.clients.google.com,Gemini
+  - DOMAIN,appsgenaiserver-pa.clients6.google.com,Gemini
+  - DOMAIN,appsgenaiserver-pa.googleapis.com,Gemini
+  - DOMAIN,geminiweb-pa.clients.google.com,Gemini
+  - DOMAIN,geminiweb-pa.clients6.google.com,Gemini
+  - DOMAIN,geller-pa.googleapis.com,Gemini
+  - DOMAIN,proactivebackend-pa.googleapis.com,Gemini
+  - DOMAIN,aisandbox-pa.googleapis.com,Gemini
+  - DOMAIN,robinfrontend-pa.googleapis.com,Gemini
+  # Flow（Veo 视频）也在 Google AI 体系内
+  - DOMAIN-SUFFIX,flow.google,Gemini
   - DOMAIN-KEYWORD,notebooklm,AI
   - DOMAIN-KEYWORD,mixboard,AI
   - PROCESS-NAME,Cursor Helper,AI
@@ -55,8 +103,6 @@ rules:
   - PROCESS-NAME,language_server_macos_arm,AI
   # Antigravity 相关域名兜底
   - DOMAIN-KEYWORD,antigravity,AI
-  - DOMAIN-SUFFIX,cloudcode-pa.googleapis.com,AI
-  - DOMAIN-SUFFIX,daily-cloudcode-pa.googleapis.com,AI
   - DOMAIN-KEYWORD,cursor.sh,AI
   - DOMAIN-KEYWORD,labs.google,AI
   - DOMAIN-KEYWORD,dia,AI
@@ -64,7 +110,6 @@ rules:
   - DOMAIN-KEYWORD,jules.google.com,AI
   - DOMAIN-KEYWORD,notion,AI
   - DOMAIN-KEYWORD,google,AI
-  - DOMAIN-KEYWORD,gemini.google.com,AI
   - DOMAIN-SUFFIX,muse.ai,AI
   - DOMAIN-SUFFIX,ai.meta.com,AI
   - DOMAIN-SUFFIX,developer.meta.com,AI
